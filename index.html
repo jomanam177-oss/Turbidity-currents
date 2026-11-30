@@ -1,0 +1,872 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DAS Early Warning &amp; Proactive Rerouting — Congo Canyon (Concept Simulation)</title>
+<style>
+:root{--cy:#22d3ee;--gn:#4ade80;--rd:#ef4444;--pu:#a78bfa;--am:#f59e0b}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#02090f;color:#dbeafe;font:14px/1.45 "Segoe UI",system-ui,Arial,sans-serif;overflow:hidden}
+#gl{position:fixed;inset:0}
+.panel{position:fixed;background:rgba(3,14,24,.88);border:1px solid #14344b;border-radius:12px;z-index:30}
+#titlebar{top:10px;left:12px;padding:10px 14px;max-width:440px}
+#titlebar h1{margin:0;font-size:15px;color:#7dd3fc;letter-spacing:.3px}
+#titlebar .sub{font-size:11px;color:#93a7bd;margin-top:3px}
+#aboutBtn{margin-top:6px;font-size:11px;background:#0b2a3f;border:1px solid #1c4a66;color:#9fd8f2;border-radius:6px;padding:3px 8px;cursor:pointer}
+#about{display:none;font-size:11.5px;color:#b8d2e4;margin-top:6px;line-height:1.5}
+#about b{color:#7dd3fc}
+#legend{top:10px;right:12px;padding:9px 12px;font-size:11.5px}
+#legend .row{display:flex;align-items:center;gap:7px;margin:3px 0}
+#legend .sw{width:16px;height:9px;border-radius:3px}
+#disclaimer{position:fixed;top:0;left:50%;transform:translateX(-50%);font-size:10.5px;color:#8fb0c7;background:rgba(3,14,24,.8);padding:4px 14px;border-radius:0 0 8px 8px;z-index:31;border:1px solid #14344b;border-top:none;max-width:70%;text-align:center}
+#caption{left:12px;bottom:64px;max-width:530px;padding:12px 16px}
+#caption .scene{font-size:11px;color:#67e8f9;letter-spacing:1px;text-transform:uppercase}
+#caption h2{margin:2px 0 6px;font-size:17px;color:#e6f6ff}
+#caption .txt{font-size:13.5px;color:#c9def0}
+#caption .mini{margin-top:7px;font-size:12px;color:#fca5a5}
+#map{right:12px;bottom:64px;width:478px;padding:10px 12px;display:none}
+#map.large{display:block}
+#map.small{display:block;transform:scale(.78);transform-origin:bottom right}
+#map h3,.panel h3{margin:0 0 6px;font-size:12px;color:#7dd3fc;text-transform:uppercase;letter-spacing:1px}
+#mapStatus{font-size:11.5px;color:#fbbf24;margin-bottom:4px;min-height:15px}
+.capRow{display:flex;align-items:center;gap:8px;font-size:11px;margin:4px 0;color:#c9def0}
+.capRow .nm{width:225px}
+.capBar{flex:1;height:10px;background:#0d2438;border:1px solid #1c4a66;border-radius:5px;overflow:hidden}
+.capFill{height:100%;width:0%;background:#22c55e;transition:width 1.2s}
+.capFill.bad{background:#f59e0b}
+.capTag{width:120px;font-size:10px;color:#86efac}
+.capTag.bad{color:#fbbf24}
+#prio{display:none;margin-top:8px;font-size:11px;color:#fbbf24;border:1px dashed #a16207;padding:6px 8px;border-radius:8px}
+#capNote{display:none;margin-top:6px;font-size:11px;color:#f87171}
+#dasPanel{right:12px;top:112px;width:410px;padding:10px 12px;display:none}
+#dasPanel .note{font-size:10.5px;color:#8fb0c7;margin-top:6px}
+canvas.trace{background:#04101c;border:1px solid #12344a;border-radius:8px;display:block}
+#nav{left:50%;transform:translateX(-50%);bottom:10px;padding:8px 12px;display:flex;gap:8px;align-items:center;z-index:35}
+#nav button{background:#0b2a3f;color:#bfe3f7;border:1px solid #1c4a66;border-radius:7px;padding:5px 10px;font-size:12px;cursor:pointer}
+#nav button:hover{background:#12405e}
+#sceneBtns{display:flex;gap:4px;margin:0 4px}
+#sceneBtns button{min-width:26px;padding:5px 6px;text-align:center}
+#sceneBtns button.on{background:#0e7490;border-color:#22d3ee;color:#fff}
+#dots{display:flex;gap:5px;margin:0 6px}
+#dots i{width:8px;height:8px;border-radius:50%;background:#1e3a52;cursor:pointer}
+#dots i.on{background:#22d3ee}
+#status{position:fixed;left:12px;top:92px;font-size:11px;color:#7ea8c4;z-index:30;text-shadow:0 1px 2px #000}
+.label{position:fixed;left:0;top:0;font-size:11.5px;color:#d9f1ff;text-shadow:0 1px 3px #000,0 0 6px rgba(0,0,0,.6);pointer-events:none;white-space:nowrap;z-index:25;transform:translate(-50%,-130%)}
+.label b{color:#7dd3fc}
+.label.amber b{color:#fbbf24}.label.red b{color:#f87171}.label.green b{color:#86efac}
+#etaRing{position:fixed;width:84px;height:84px;margin:-42px 0 0 -42px;display:none;z-index:26;pointer-events:none;text-align:center}
+#etaRing svg{transform:rotate(-90deg)}
+#etaRing .t{position:absolute;top:34px;left:0;width:100%;font-size:9.5px;color:#fbbf24;text-shadow:0 1px 2px #000}
+#etaRing .f{position:absolute;top:19px;left:0;width:100%;font-size:13px;color:#fff;text-shadow:0 1px 2px #000}
+#toasts{position:fixed;top:34px;left:50%;transform:translateX(-50%);z-index:45;display:flex;flex-direction:column;gap:6px;align-items:center}
+.toast{background:rgba(5,25,38,.95);border:1px solid #22d3ee;color:#d9f6ff;padding:6px 14px;border-radius:20px;font-size:12.5px;box-shadow:0 0 12px rgba(34,211,238,.35)}
+.toast.amber{border-color:#f59e0b;color:#fef3c7;box-shadow:0 0 12px rgba(245,158,11,.35)}
+.toast.purple{border-color:#a78bfa;color:#ede9fe;box-shadow:0 0 12px rgba(167,139,250,.35)}
+.toast.red{border-color:#ef4444;color:#fee2e2;box-shadow:0 0 12px rgba(239,68,68,.4)}
+#warnCard{position:fixed;right:12px;bottom:64px;width:385px;display:none;z-index:33;border:1.5px solid #f59e0b;background:rgba(30,20,3,.93);border-radius:12px;padding:12px 14px;box-shadow:0 0 18px rgba(245,158,11,.25)}
+#warnCard h3{margin:0 0 8px;color:#fbbf24;font-size:13px;letter-spacing:.5px}
+#warnCard table{width:100%;font-size:12px;border-collapse:collapse}
+#warnCard td{padding:2.5px 4px;vertical-align:top;color:#fde9c0}
+#warnCard td:first-child{color:#d6b26a;width:122px}
+#warnCard .send{margin-top:8px;font-size:11px;color:#86efac}
+#warnCard .foot{margin-top:6px;font-size:10px;color:#a3864e}
+.bigPanel{position:fixed;inset:4% 3%;background:rgba(2,10,18,.95);border:1px solid #14344b;border-radius:16px;z-index:50;display:none;padding:16px 22px;overflow:auto}
+.bigPanel h2{margin:0 0 2px;color:#7dd3fc;font-size:18px}
+.bigPanel .note{font-size:11.5px;color:#8fb0c7;margin-bottom:10px}
+.cmpCols{display:flex;gap:16px}
+.cmp{flex:1;border:1px solid #1c4a66;border-radius:12px;padding:10px 12px;background:rgba(8,25,40,.5)}
+.cmp h3{margin:0 0 6px;font-size:13px}
+.cmp h3.bad{color:#f87171}.cmp h3.good{color:#86efac}
+.cmp ol{font-size:11.5px;margin:6px 0 6px 18px;padding:0;color:#c9def0}
+.cmp ol li{margin:2px 0;opacity:.28;transition:opacity .3s}
+.cmp ol li.on{opacity:1;color:#fff}
+.cmp ol li.on.bad{color:#fca5a5}.cmp ol li.on.good{color:#bbf7d0}
+.tl{height:18px;border-radius:6px;background:#0d2438;position:relative;overflow:hidden;margin-top:6px;border:1px solid #1c4a66}
+.tl i{position:absolute;top:0;height:100%}
+.tl span{position:absolute;top:2px;font-size:9px;color:#040d15;font-weight:600;white-space:nowrap}
+.tlKey{font-size:9.5px;color:#8fb0c7;margin-top:3px}
+#cmpReplay,#closeBig{background:#0b2a3f;color:#bfe3f7;border:1px solid #1c4a66;border-radius:7px;padding:5px 12px;cursor:pointer;margin-top:8px}
+#closeBig{position:absolute;top:10px;right:14px;margin:0}
+#feasBtns{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+#feasBtns button{background:#0b2a3f;color:#bfe3f7;border:1px solid #1c4a66;border-radius:7px;padding:6px 10px;font-size:12px;cursor:pointer}
+#feasBtns button.on{background:#0e7490;border-color:#22d3ee;color:#fff}
+#feasStatus{font-size:13px;padding:10px;border-radius:8px;border:1px solid #1c4a66;background:rgba(8,25,40,.5);color:#c9def0}
+#feasStatus.ok{border-color:#22c55e;color:#bbf7d0}
+#feasStatus.bad{border-color:#ef4444;color:#fecaca}
+#feasCap{font-size:12px;color:#fbbf24;margin-top:6px;display:none}
+.small{font-size:10.5px;color:#8fb0c7}
+#fader{position:fixed;inset:0;background:#02090f;opacity:0;pointer-events:none;transition:opacity .3s;z-index:60}
+#err{position:fixed;inset:0;display:none;align-items:center;justify-content:center;color:#f87171;z-index:99;background:#02090f;padding:30px;text-align:center}
+</style>
+</head>
+<body>
+<div id="gl"></div>
+<div id="fader"></div>
+<div id="disclaimer">PROPOSED CONCEPTUAL SYSTEM — not yet deployed in the Congo Canyon; requires experimental validation. Layouts are schematic, vertical scale &amp; animation pacing exaggerated, no measured performance values shown.</div>
+
+<div id="titlebar" class="panel">
+  <h1>DAS Early Warning + Proactive Data Rerouting</h1>
+  <div class="sub">Congo Canyon &amp; Channel — educational 3D simulation of a proposed concept</div>
+  <button id="aboutBtn">Science notes &amp; sources</button>
+  <div id="about">
+    <b>Documented background.</b> The Congo Canyon begins at the Congo River mouth and extends ~1,100&nbsp;km as one of Earth's largest submarine canyon–channel systems. In 2019–2020, record Congo River flooding (and a M4.9 earthquake on 14 Jan 2020) triggered turbidity currents; the 14–16 Jan 2020 flow ran &gt;1,100&nbsp;km in ~2 days at reported peak speeds up to ~12&nbsp;m/s, broke two submarine telecom cables, disrupted connectivity for millions of people in Central Africa, and took ~5 months and dedicated ships to repair.
+    <b>DAS.</b> Distributed acoustic sensing sends laser pulses down a spare optical fibre and analyses Rayleigh backscatter; vibration-induced strain changes the returned light, and echo timing locates disturbances — the fibre itself becomes thousands of sensors with no underwater power or electronics.
+    <b>This simulation</b> illustrates the proposed combined workflow (detect → verify → warn → reroute). It is a concept requiring experimental validation; timings in the animation are illustrative only. Sources: Talling et al. (2022) <i>Nat. Geosci.</i> / EGU blogs; AGU EOS "deep-sea avalanche" report; Oceanbites; reported cable-repair coverage.
+  </div>
+</div>
+
+<div id="legend" class="panel">
+  <div class="row"><span class="sw" style="background:#b45309"></span>Turbidity current (sediment)</div>
+  <div class="row"><span class="sw" style="background:#22d3ee"></span>Internet traffic / active cable</div>
+  <div class="row"><span class="sw" style="background:#4ade80"></span>DAS sensing fibre (spare)</div>
+  <div class="row"><span class="sw" style="background:#f59e0b"></span>Threatened cable (warning)</div>
+  <div class="row"><span class="sw" style="background:#64748b"></span>Damaged cable</div>
+  <div class="row"><span class="sw" style="background:#a78bfa"></span>Backup route (rerouted traffic)</div>
+  <div class="row"><span class="sw" style="background:#fbbf24"></span>Detection / early warning</div>
+</div>
+
+<div id="status"></div>
+<div id="labels"></div>
+
+<div id="etaRing">
+  <svg width="84" height="84"><circle cx="42" cy="42" r="26" fill="rgba(10,20,30,.6)" stroke="#31465c" stroke-width="6"/>
+  <circle id="etaArc" cx="42" cy="42" r="26" fill="none" stroke="#f59e0b" stroke-width="6" stroke-dasharray="163.4" stroke-dashoffset="0" stroke-linecap="round"/></svg>
+  <div class="f" id="etaPct"></div><div class="t">predicted arrival</div>
+</div>
+
+<div id="caption" class="panel">
+  <div class="scene" id="capScene"></div>
+  <h2 id="capH2"></h2>
+  <div class="txt" id="capTxt"></div>
+  <div class="mini" id="capMini"></div>
+</div>
+
+<div id="map" class="panel">
+  <h3>Regional network map (schematic)</h3>
+  <div id="mapStatus"></div>
+  <svg id="netmap" width="452" height="300" viewBox="0 0 460 306"></svg>
+  <div class="capRow" id="capE"><span class="nm">Backup EAST (via Southern Africa) — spare capacity:</span><div class="capBar"><div class="capFill" id="capEf" style="width:0%"></div></div><span class="capTag" id="capEt"></span></div>
+  <div class="capRow" id="capW"><span class="nm">Backup WEST (via South America) — spare capacity:</span><div class="capBar"><div class="capFill bad" id="capWf" style="width:0%"></div></div><span class="capTag bad" id="capWt"></span></div>
+  <div id="prio">⚠ Limited spare capacity on one backup → <b>essential services prioritised</b> (emergency, health, government); best-effort traffic may slow or queue.</div>
+  <div id="capNote">Note: with cables A &amp; B awaiting repair, total network capacity is reduced — some congestion persists.</div>
+</div>
+
+<div id="dasPanel" class="panel">
+  <h3>DAS interrogator (concept)</h3>
+  <div id="xsecWrap">
+    <svg width="380" height="180" viewBox="0 0 380 180">
+      <circle cx="95" cy="90" r="72" fill="#334155"/><circle cx="95" cy="90" r="58" fill="#475569"/>
+      <g stroke="#94a3b8" stroke-width="3"><line x1="95" y1="36" x2="95" y2="50"/><line x1="95" y1="130" x2="95" y2="144"/><line x1="41" y1="90" x2="55" y2="90"/><line x1="135" y1="90" x2="149" y2="90"/><line x1="57" y1="52" x2="67" y2="62"/><line x1="123" y1="118" x2="133" y2="128"/><line x1="133" y1="52" x2="123" y2="62"/><line x1="67" y1="118" x2="57" y2="128"/></g>
+      <circle cx="95" cy="90" r="40" fill="#b45309"/><circle cx="95" cy="90" r="26" fill="#1e3a8a"/>
+      <g><circle cx="95" cy="74" r="4.5" fill="#22d3ee"/><circle cx="108" cy="80" r="4.5" fill="#22d3ee"/><circle cx="112" cy="94" r="4.5" fill="#22d3ee"/><circle cx="104" cy="106" r="4.5" fill="#22d3ee"/><circle cx="90" cy="110" r="4.5" fill="#22d3ee"/><circle cx="79" cy="103" r="4.5" fill="#22d3ee"/><circle cx="78" cy="88" r="4.5" fill="#22d3ee"/><circle cx="85" cy="78" r="4.5" fill="#22d3ee"/><circle id="xSpare" cx="95" cy="90" r="5.5" fill="#4ade80" stroke="#bbf7d0" stroke-width="1.5"/></g>
+      <g font-size="10" fill="#cbd5e1">
+        <text x="180" y="30">outer sheath</text><line x1="176" y1="27" x2="150" y2="42" stroke="#64748b"/>
+        <text x="180" y="52">armour wires</text><line x1="176" y1="49" x2="146" y2="62" stroke="#64748b"/>
+        <text x="180" y="74">copper power feed</text><line x1="176" y1="71" x2="130" y2="82" stroke="#64748b"/>
+        <text x="180" y="96">fibre units → internet traffic</text><line x1="176" y1="93" x2="150" y2="100" stroke="#64748b"/>
+        <text x="180" y="122" fill="#86efac">spare fibre → DAS</text><line x1="176" y1="119" x2="102" y2="92" stroke="#4ade80"/>
+      </g>
+      <text x="95" y="175" font-size="10" fill="#8fb0c7" text-anchor="middle">cross-section schematic — designs vary</text>
+    </svg>
+  </div>
+  <div id="traceWrap"><canvas id="traceCv" class="trace" width="384" height="186"></canvas></div>
+  <div id="stripWrap"><canvas id="stripCv" class="trace" width="384" height="72"></canvas>
+    <div class="note">location = (two-way travel time ÷ 2) × speed of light in glass — schematic, no measured values</div></div>
+  <div class="note">One interrogator watches the whole fibre continuously. Not every cable is DAS-compatible — suitability must be assessed per cable.</div>
+</div>
+
+<div id="warnCard">
+  <h3>⚠ EARLY WARNING — turbidity current (verified)</h3>
+  <table>
+    <tr><td>Current location</td><td>Sensing section 4 — upstream of canyon crossing 1</td></tr>
+    <tr><td>Direction</td><td>Down-canyon (seaward), along channel axis</td></tr>
+    <tr><td>Speed</td><td>Tracked from successive DAS detections (see traces)</td></tr>
+    <tr><td>Estimated arrival</td><td>Countdown shown at threatened crossing (illustrative)</td></tr>
+    <tr><td>Cables at risk</td><td><b style="color:#f87171">Cable A · Cable B</b></td></tr>
+  </table>
+  <div class="send">→ transmitted to network operations centre</div>
+  <div class="foot">proposed workflow — conceptual; field values qualitative in this simulation</div>
+</div>
+
+<div id="nav" class="panel">
+  <button id="bPrev">◀ Phase</button><button id="bPlay">⏸</button><button id="bNext">Phase ▶</button>
+  <div id="dots"></div>
+  <div id="sceneBtns"></div>
+  <button id="bReplay">⟲ Replay scene</button>
+</div>
+
+<div id="cmpPanel" class="bigPanel">
+  <button id="closeBig">✕</button>
+  <h2>Scene 7 · Before vs After — same current, different outcome</h2>
+  <div class="note">Illustrative comparison; timings not to scale. Both sides show the same turbidity current reaching the same cables.</div>
+  <div class="cmpCols">
+    <div class="cmp"><h3 class="bad">WITHOUT the proposed system (today)</h3>
+      <svg id="svgW" width="100%" height="212" viewBox="0 0 380 212"></svg>
+      <ol id="olW"></ol>
+      <div class="tl" id="tlW"></div><div class="tlKey">red = outage · amber = reactive rerouting · green = restored (late)</div>
+    </div>
+    <div class="cmp"><h3 class="good">WITH DAS early warning + proactive rerouting (proposed)</h3>
+      <svg id="svgG" width="100%" height="212" viewBox="0 0 380 212"></svg>
+      <ol id="olG"></ol>
+      <div class="tl" id="tlG"></div><div class="tlKey">green = detect·verify·reroute BEFORE impact · red = cable still breaks · purple = service maintained</div>
+    </div>
+  </div>
+  <button id="cmpReplay">⟲ Replay comparison</button>
+</div>
+
+<div id="feasPanel" class="bigPanel">
+  <button id="closeBigF">✕</button>
+  <h2>Scene 8 · Feasibility &amp; limitations — will it fit in time?</h2>
+  <div class="note">The whole chain (detect → verify → warn → decide → reroute) must finish <b>before</b> the current reaches the threatened cable. Warning time = current travel time from the monitoring point to the cable. Bar lengths are illustrative — real values need site survey &amp; experimental validation.</div>
+  <svg id="svgFeas" width="100%" height="235" viewBox="0 0 660 235"></svg>
+  <div id="feasBtns">
+    <button data-m="typ" class="on">Typical case</button>
+    <button data-m="up">Monitor farther upstream (+warning time)</button>
+    <button data-m="fast">Faster current / late detection (−time)</button>
+    <button id="chipPre">Pre-provisioned backup capacity</button>
+    <button id="chipCap">Spare capacity limited</button>
+    <button id="feasReset">Reset</button>
+  </div>
+  <div id="feasStatus"></div>
+  <div id="feasCap">⚠ Capacity scenario: reroute starts on time but spare capacity is insufficient → only essential services are prioritised; some traffic still slows, queues or drops. Even in success, broken cables must still be physically repaired.</div>
+</div>
+
+<div id="toasts"></div>
+<div id="err">This simulation needs WebGL and the Three.js CDN.<br>If you are offline, allow scripts from cdnjs.cloudflare.com and reload.</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+'use strict';
+if(!window.THREE){document.getElementById('err').style.display='flex';throw new Error('no THREE');}
+/* ============================ utils ============================ */
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const lerp=(a,b,t)=>a+(b-a)*t;
+const smooth=t=>t*t*(3-2*t);
+function controlLerp(z,pts){if(z<=pts[0][0])return pts[0][1];for(let i=0;i<pts.length-1;i++){if(z<pts[i+1][0]){const t=(z-pts[i][0])/(pts[i+1][0]-pts[i][0]);return pts[i][1]+(pts[i+1][1]-pts[i][1])*smooth(t);}}return pts[pts.length-1][1];}
+function elNS(tag,attrs,parent){const e=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e;}
+const $=id=>document.getElementById(id);
+
+/* ============================ constants ============================ */
+const VS=0.12;
+const COL={traffic:0x22d3ee,sense:0x4ade80,sed:0x8a5a2b,warn:0xf59e0b,backup:0xa78bfa};
+const BASE=[[-215,58],[-150,110],[-105,190],[-70,720],[-30,1500],[10,2120],[70,2700],[140,3200],[235,3750]];
+const RELIEF=[[-215,240],[-160,430],[-110,640],[-60,700],[-10,560],[40,300],[95,200],[150,150],[235,130]];
+const WIDTH=[[-215,16],[-150,18],[-100,26],[-50,34],[5,36],[60,28],[120,22],[235,20]];
+const wAt=z=>controlLerp(z,WIDTH);
+function cc(z){const r=clamp((z+195)/70,0,1);return -12+(26*Math.sin(z*0.020)+10*Math.sin(z*0.046+1.7))*r;}
+function depthAt(x,z){
+  const dx=x-cc(z),base=controlLerp(z,BASE),rel=controlLerp(z,RELIEF),w=wAt(z);
+  const q=Math.min(1,Math.abs(dx)/w);
+  const cut=rel*Math.pow(Math.max(0,1-q*q),1.4);
+  const n=10*Math.sin(x*0.11+z*0.07)+7*Math.sin(x*0.05-z*0.13+2.2)+5*Math.sin(x*0.023+z*0.031+0.6);
+  return base+cut+n;
+}
+
+/* ============================ three setup ============================ */
+let W=innerWidth,H=innerHeight;
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(W,H);
+ $('gl').appendChild(renderer.domElement);
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x04121f);
+scene.fog=new THREE.Fog(0x04121f,430,1600);
+const camera=new THREE.PerspectiveCamera(50,W/H,0.1,3200);
+scene.add(new THREE.HemisphereLight(0xcfe6ff,0x0a1626,0.95));
+const sun=new THREE.DirectionalLight(0xfff1d0,0.75);sun.position.set(150,260,-120);scene.add(sun);
+
+/* camera control (custom orbit) */
+const camCtl={th:-1.15,ph:0.62,r:340,tgt:new THREE.Vector3(0,-70,10)};
+const camGoal={th:-1.15,ph:0.62,r:340,tgt:new THREE.Vector3(0,-70,10)};
+function setCam(th,ph,r,tx,ty,tz){camGoal.th=th;camGoal.ph=ph;camGoal.r=r;camGoal.tgt.set(tx,ty,tz);}
+let drag=false,px=0,py=0;
+renderer.domElement.addEventListener('mousedown',e=>{drag=true;px=e.clientX;py=e.clientY;});
+addEventListener('mouseup',()=>drag=false);
+addEventListener('mousemove',e=>{if(!drag)return;camGoal.th+=(e.clientX-px)*0.005;camGoal.ph=clamp(camGoal.ph-(e.clientY-py)*0.004,0.22,1.38);px=e.clientX;py=e.clientY;});
+renderer.domElement.addEventListener('wheel',e=>{camGoal.r=clamp(camGoal.r*(1+Math.sign(e.deltaY)*0.09),60,560);},{passive:true});
+function updateCam(dt){const k=1-Math.exp(-dt*4);camCtl.th+=(camGoal.th-camCtl.th)*k;camCtl.ph+=(camGoal.ph-camCtl.ph)*k;camCtl.r+=(camGoal.r-camCtl.r)*k;camCtl.tgt.lerp(camGoal.tgt,k);
+  const s=Math.sin(camCtl.ph);camera.position.set(camCtl.tgt.x+camCtl.r*s*Math.cos(camCtl.th),camCtl.tgt.y+camCtl.r*Math.cos(camCtl.ph),camCtl.tgt.z+camCtl.r*s*Math.sin(camCtl.th));camera.lookAt(camCtl.tgt);}
+
+/* ============================ terrain & water ============================ */
+{
+  const g=new THREE.PlaneGeometry(380,470,230,280);g.rotateX(-Math.PI/2);
+  const p=g.attributes.position,cols=new Float32Array(p.count*3);
+  for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i),d=depthAt(x,z);p.setY(i,-d*VS);
+    const t=clamp(d/3600,0,1);let c;
+    if(t<0.16){const k=t/0.16;c=[lerp(0.72,0.28,k),lerp(0.63,0.52,k),lerp(0.47,0.62,k)];}
+    else if(t<0.5){const k=(t-0.16)/0.34;c=[lerp(0.28,0.10,k),lerp(0.52,0.24,k),lerp(0.62,0.36,k)];}
+    else{const k=(t-0.5)/0.5;c=[lerp(0.10,0.05,k),lerp(0.24,0.13,k),lerp(0.36,0.22,k)];}
+    cols[i*3]=c[0];cols[i*3+1]=c[1];cols[i*3+2]=c[2];}
+  g.setAttribute('color',new THREE.BufferAttribute(cols,3));g.computeVertexNormals();
+  scene.add(new THREE.Mesh(g,new THREE.MeshLambertMaterial({vertexColors:true})));
+}
+scene.add((()=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(760,900),new THREE.MeshBasicMaterial({color:0x0a3a5c,transparent:true,opacity:0.15,side:THREE.DoubleSide,depthWrite:false}));m.rotation.x=-Math.PI/2;return m;})());
+
+/* ============================ canyon path ============================ */
+const canyonPts=[];for(let z=-212;z<=232;z+=4)canyonPts.push(new THREE.Vector3(cc(z),-depthAt(cc(z),z)*VS+4,z));
+const canyonCurve=new THREE.CatmullRomCurve3(canyonPts);
+const zU=[];{let acc=0,prev=canyonPts[0];for(let i=0;i<canyonPts.length;i++){const p=canyonPts[i];acc+=p.distanceTo(prev);prev=p;zU.push([p.z,acc]);}}
+const totalLen=acc0();function acc0(){let a=0,pr=canyonPts[0];for(const p of canyonPts){a+=p.distanceTo(pr);pr=p;}return a;}
+function zToU(z){for(let i=0;i<zU.length-1;i++){if(z<=zU[i+1][0]){const t=(z-zU[i][0])/(zU[i+1][0]-zU[i][0]);return clamp((zU[i][1]+(zU[i+1][1]-zU[i][1])*t)/totalLen,0,1);}}return 1;}
+
+/* ============================ cables ============================ */
+const CABLES=[{name:'Cable A',z:-60},{name:'Cable B',z:25},{name:'Cable C',z:110},{name:'Cable D',z:185}];
+const breakTimes=[[63,267.5],[81,288],[95],[Infinity]];
+CABLES.forEach((c,i)=>{
+  const pts=[];for(let x=-186;x<=186;x+=6){const z=c.z+2.5*Math.sin(x*0.02+c.z*0.05);pts.push(new THREE.Vector3(x,-depthAt(x,z)*VS+0.7,z));}
+  c.curve=new THREE.CatmullRomCurve3(pts);c.len=c.curve.getLength();
+  c.crossIdx=Math.round((cc(c.z)+186)/6);c.cross=pts[c.crossIdx].clone();
+  c.tube=new THREE.Mesh(new THREE.TubeGeometry(c.curve,240,0.55,6,false),new THREE.MeshBasicMaterial({color:COL.traffic}));
+  c.ov=new THREE.Mesh(new THREE.TubeGeometry(c.curve,240,1.1,6,false),new THREE.MeshBasicMaterial({color:COL.warn,transparent:true,opacity:0,depthWrite:false}));
+  c.breakGroup=new THREE.Group();c.brokenVis=false;c.flash=0;c.flashPos=c.cross.clone();
+  scene.add(c.tube,c.ov,c.breakGroup);
+  c.packets=[];
+  for(let k=0;k<12;k++){const m=new THREE.Mesh(new THREE.SphereGeometry(0.95,10,8),new THREE.MeshBasicMaterial({color:k%2?0xffffff:0xa5f3fc,transparent:true,opacity:1}));
+    c.packets.push({m,u:Math.random(),dir:k%2?1:-1});scene.add(m);}
+});
+function applyBreak(c,broken,t){
+  if(broken&&!c.brokenVis){c.brokenVis=true;c.tube.visible=false;c.ov.visible=false;c.flash=1;
+    const pts=c.curve.getPoints(200),i=Math.round(c.crossIdx/186*100);
+    const A=pts.slice(0,Math.max(2,i-4)),B=pts.slice(Math.min(pts.length-2,i+4));
+    c.breakGroup.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(A),80,0.55,6,false),new THREE.MeshBasicMaterial({color:0x5b6470})),
+                     new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(B),80,0.55,6,false),new THREE.MeshBasicMaterial({color:0x5b6470})));
+    const fr=new THREE.MeshBasicMaterial({color:0xef4444});
+    [pts[Math.max(0,i-4)],pts[Math.min(pts.length-1,i+4)]].forEach(p=>{const s=new THREE.Mesh(new THREE.SphereGeometry(1.4,8,8),fr);s.position.copy(p);c.breakGroup.add(s);});
+  } else if(!broken&&c.brokenVis){c.brokenVis=false;c.tube.visible=true;while(c.breakGroup.children.length)c.breakGroup.remove(c.breakGroup.children[0]);}
+}
+const flashSpr=new THREE.Sprite(new THREE.SpriteMaterial({color:0xffd27a,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false}));
+scene.add(flashSpr);
+
+/* ============================ sensing fibre, DAS station, zones ============================ */
+const fiberPts=[new THREE.Vector3(58,-1,-200),new THREE.Vector3(50,-4,-188)];
+const fiberZMap={};
+for(let z=-180;z<=180;z+=20){const x=cc(z)+wAt(z)+7;const p=new THREE.Vector3(x,-depthAt(x,z)*VS+0.9,z);fiberPts.push(p);fiberZMap[z]=p;}
+const fiberCurve=new THREE.CatmullRomCurve3(fiberPts);
+scene.add(new THREE.Mesh(new THREE.TubeGeometry(fiberCurve,260,0.45,6,false),new THREE.MeshBasicMaterial({color:COL.sense})));
+const zoneZ=[-180,-160,-140,-120];
+const zones=zoneZ.map((z,i)=>{const p=fiberZMap[z];const u=fiberCurve.getUtoTmapping?0:0;
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(2.4,0.3,8,26),new THREE.MeshBasicMaterial({color:COL.sense}));
+  ring.rotation.x=Math.PI/2;ring.position.set(p.x,p.y+0.5,p.z);scene.add(ring);
+  return {z,pos:p,ring,i};});
+const station=new THREE.Group();station.position.set(58,0,-200);scene.add(station);
+{
+  const legs=new THREE.MeshBasicMaterial({color:0x64748b});
+  [[-3,-2],[3,-2],[-3,2],[3,2]].forEach(o=>{const l=new THREE.Mesh(new THREE.CylinderGeometry(0.3,0.3,9),legs);l.position.set(o[0],-3.6,o[1]);station.add(l);});
+  const plat=new THREE.Mesh(new THREE.CylinderGeometry(6.5,6.5,1,20),new THREE.MeshLambertMaterial({color:0x9aa7b8}));plat.position.y=0.9;station.add(plat);
+  const bld=new THREE.Mesh(new THREE.BoxGeometry(7,4.2,5),new THREE.MeshLambertMaterial({color:0xdde6ee}));bld.position.set(-1,3.4,0);station.add(bld);
+  const rack=new THREE.Mesh(new THREE.BoxGeometry(2.6,3,1.8),new THREE.MeshLambertMaterial({color:0x14293a}));rack.position.set(3.6,2.7,0);station.add(rack);
+  const led=new THREE.Mesh(new THREE.BoxGeometry(2.7,0.35,0.2),new THREE.MeshBasicMaterial({color:COL.sense}));led.position.set(3.6,3.4,0.95);station.add(led);
+  const ant=new THREE.Mesh(new THREE.CylinderGeometry(0.15,0.15,6),legs);ant.position.set(-3.5,8,0);station.add(ant);
+  const tip=new THREE.Mesh(new THREE.SphereGeometry(0.45,8,8),new THREE.MeshBasicMaterial({color:0xff8888}));tip.position.set(-3.5,11,0);station.add(tip);
+}
+/* DAS outbound pulses */
+const pulses=[];for(let i=0;i<9;i++){const m=new THREE.Mesh(new THREE.SphereGeometry(0.8,8,8),new THREE.MeshBasicMaterial({color:0xbbf7d0}));scene.add(m);pulses.push(m);}
+/* backscatter particles */
+const NSC=260,scGeo=new THREE.BufferGeometry(),scPos=new Float32Array(NSC*3),scCol=new Float32Array(NSC*3);
+scGeo.setAttribute('position',new THREE.BufferAttribute(scPos,3));scGeo.setAttribute('color',new THREE.BufferAttribute(scCol,3));
+const scData=[];for(let i=0;i<NSC;i++)scData.push({u:-1,life:0});
+const scPts=new THREE.Points(scGeo,new THREE.PointsMaterial({size:1.6,vertexColors:true,transparent:true,opacity:0.95,depthWrite:false}));scene.add(scPts);
+function spawnSC(u,bright){for(let i=0;i<NSC;i++){if(scData[i].life<=0){scData[i].u=u;scData[i].life=1.6+Math.random();scData[i].b=bright;return;}}}
+/* vibration jitter line (S3 demo + real current) */
+const jGeo=new THREE.BufferGeometry(),jArr=new Float32Array(30*3);jGeo.setAttribute('position',new THREE.BufferAttribute(jArr,3));
+const jLine=new THREE.Line(jGeo,new THREE.LineBasicMaterial({color:0xfde047}));jLine.visible=false;scene.add(jLine);
+let vibU=-1,vibAmp=0;
+/* trigger rings */
+const rings=[];for(let i=0;i<8;i++){const m=new THREE.Mesh(new THREE.RingGeometry(1.4,2,40),new THREE.MeshBasicMaterial({color:0xfacc15,transparent:true,opacity:0,side:THREE.DoubleSide,depthWrite:false}));m.rotation.x=-Math.PI/2;m.visible=false;scene.add(m);rings.push({m,t:9});}
+function spawnRing(p){for(const r of rings){if(r.t>=1){r.t=0;r.m.position.set(p.x,p.y+1.5,p.z);r.m.visible=true;return;}}}
+
+/* ============================ turbidity current ============================ */
+const curGrp=new THREE.Group();scene.add(curGrp);
+const head=new THREE.Mesh(new THREE.SphereGeometry(1,24,16),new THREE.MeshLambertMaterial({color:0x6b4423,transparent:true,opacity:0.97}));
+head.scale.set(9,4,15);curGrp.add(head);
+const headGlow=new THREE.Mesh(new THREE.SphereGeometry(1,16,12),new THREE.MeshBasicMaterial({color:0xd97706,transparent:true,opacity:0.22,blending:THREE.AdditiveBlending,depthWrite:false}));
+headGlow.scale.set(10.5,5,17);curGrp.add(headGlow);
+const body=[];for(let k=0;k<14;k++){const m=new THREE.Mesh(new THREE.SphereGeometry(1,12,10),new THREE.MeshLambertMaterial({color:k%2?0x8a5a2b:0xa16207,transparent:true,opacity:0.8}));
+  m.scale.set(1,1,1);curGrp.add(m);body.push(m);}
+const NP=900,pGeo=new THREE.BufferGeometry(),pPos=new Float32Array(NP*3),pCol=new Float32Array(NP*3);
+pGeo.setAttribute('position',new THREE.BufferAttribute(pPos,3));pGeo.setAttribute('color',new THREE.BufferAttribute(pCol,3));
+const pData=[];for(let i=0;i<NP;i++)pData.push({u:-1,ox:0,oz:0,vy:0,life:0});
+const curPts=new THREE.Points(pGeo,new THREE.PointsMaterial({size:2.2,vertexColors:true,transparent:true,opacity:0.85,depthWrite:false}));scene.add(curPts);
+function respawnP(p,hu){p.u=Math.max(0,hu-Math.random()*0.06);const a=Math.random()*6.283,r=2+Math.random()*11;p.ox=Math.cos(a)*r;p.oz=Math.sin(a)*r;p.vy=Math.random()*0.8;p.life=0.8+Math.random()*2.4;
+  const c=0.55+Math.random()*0.45;pCol[pData.indexOf(p)*3]=0.85*c;pCol[pData.indexOf(p)*3+1]=0.5*c;pCol[pData.indexOf(p)*3+2]=0.22*c;}
+/* flow direction arrows */
+const arrows=[];[-160,-105,-45,15,80,145].forEach(z=>{const u=zToU(z);const m=new THREE.Mesh(new THREE.ConeGeometry(2.4,7,10),new THREE.MeshBasicMaterial({color:COL.warn,transparent:true,opacity:0}));
+  m.position.copy(canyonCurve.getPointAt(u));const tan=canyonCurve.getTangent(u);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),tan);scene.add(m);arrows.push({m,z});});
+/* repair ship */
+const ship=new THREE.Group();ship.position.set(CABLES[0].cross.x+18,-0.5,CABLES[0].cross.z);ship.visible=false;scene.add(ship);
+{
+  const hull=new THREE.Mesh(new THREE.BoxGeometry(9,2.4,3.6),new THREE.MeshLambertMaterial({color:0xd97706}));ship.add(hull);
+  const deck=new THREE.Mesh(new THREE.BoxGeometry(3,2.2,2.6),new THREE.MeshLambertMaterial({color:0xe5e7eb}));deck.position.set(-2,2.2,0);ship.add(deck);
+  const crane=new THREE.Mesh(new THREE.CylinderGeometry(0.25,0.25,7),new THREE.MeshLambertMaterial({color:0xfacc15}));crane.rotation.z=1.1;crane.position.set(3,3,0);ship.add(crane);
+}
+const buoy=new THREE.Mesh(new THREE.SphereGeometry(1.3,10,8),new THREE.MeshBasicMaterial({color:0xfacc15}));buoy.visible=false;scene.add(buoy);
+
+/* ============================ current runs (keyframes) ============================ */
+const RUN1={t0:44,t1:100,keys:[[44,-212],[63,-60],[81,25],[95,110],[100,148]]};
+const RUN2={t0:160,t1:299,keys:[[160,-212],[192,-116],[212,-92],[260,-70],[269,-58],[288,25],[299,70]]};
+function runZ(run,t){if(t<=run.t0)return null;const k=run.keys;if(t>=k[k.length-1][0])return null;
+  for(let i=0;i<k.length-1;i++){if(t<k[i+1][0]){const f=(t-k[i][0])/(k[i+1][0]-k[i][0]);return lerp(k[i][1],k[i+1][1],f);}}return null;}
+function timeAtZ(run,zT){const k=run.keys;for(let i=0;i<k.length-1;i++){if(zT>=k[i][1]&&zT<=k[i+1][1]){const f=(zT-k[i][1])/(k[i+1][1]-k[i][1]);return lerp(k[i][0],k[i+1][0],f);}}return null;}
+const zoneT=zoneZ.map(z=>timeAtZ(RUN2,z));
+const T_A=timeAtZ(RUN2,-60),T_B=timeAtZ(RUN2,25),T_ring0=zoneT[0]-1;
+
+/* ============================ labels ============================ */
+const layer=$('labels'),LBL=[];let labelGroups=[];
+function addLabel(id,html,getPos,groups,cls){const e=document.createElement('div');e.className='label '+(cls||'');e.innerHTML=html;layer.appendChild(e);LBL.push({e,getPos,groups});}
+const V3=new THREE.Vector3();
+function updateLabels(){
+  for(const l of LBL){let show=labelGroups.includes(l.groups);
+    if(show){const p=l.getPos(V3);p.project(camera);if(p.z>1)show=false;else{l.e.style.left=((p.x*0.5+0.5)*W)+'px';l.e.style.top=((-p.y*0.5+0.5)*H)+'px';}}
+    l.e.style.display=show?'block':'none';}
+}
+const geoY=(x,z,dz)=>-depthAt(x,z)*VS+(dz||26);
+addLabel('river','<b>Congo River</b> (mouth)',v=>v.set(-12,2,-214),['geo']);
+addLabel('canyon','<b>Congo Canyon</b>',v=>v.set(cc(-90),geoY(cc(-90),-90,42),-90),['geo']);
+addLabel('slope','Continental slope',v=>v.set(-95,geoY(-95,-20,10),-20),['geo']);
+addLabel('channel','<b>Congo Channel</b> (deep-sea fan · ~1,100 km system)',v=>v.set(cc(150),geoY(cc(150),150,34),150),['geo']);
+CABLES.forEach((c,i)=>addLabel('cab'+i,'<b>'+c.name+'</b> — '+(i<2?'canyon crossing':'channel crossing')+' (schematic)',v=>v.copy(c.cross).setY(c.cross.y+12),['cables'],''));
+addLabel('station','<b>Onshore cable landing station</b> + DAS interrogator (proposed)',v=>v.set(58,14,-200),['station'],'green');
+addLabel('fiber','<b>Sensing fibre</b> (spare / “dark” fibre)',v=>{const p=fiberZMap[-80];return v.set(p.x,p.y+8,p.z);},['fiber'],'green');
+addLabel('zones4','Thousands of virtual sensors — no underwater electronics',v=>{const p=fiberZMap[-20];return v.set(p.x,p.y+9,p.z);},['fiber'],'green');
+zones.forEach((z,i)=>addLabel('zone'+i,'<b>Sensing section '+(i+1)+'</b>',v=>v.set(z.pos.x,z.pos.y+7,z.pos.z),['zones'],'green'));
+addLabel('threat','<b>Cables at risk: A & B</b>',v=>v.copy(CABLES[0].cross).setY(CABLES[0].cross.y+22),['threat'],'amber');
+addLabel('current','<b>Turbidity current</b> (illustrative)',v=>v.copy(head.position).setY(head.position.y+14),['current'],'amber');
+addLabel('ship','<b>Cable repair ship</b> — repairs typically take a long time',v=>v.set(ship.position.x,10,ship.position.z),['ship'],'amber');
+
+/* ============================ network map (SVG) ============================ */
+const NS='http://www.w3.org/2000/svg',mapSvg=$('netmap');
+const mapEdges=[],mapPkts=[];
+function buildMap(){
+  elNS('rect',{x:0,y:0,width:460,height:306,fill:'#07253c'},mapSvg);
+  elNS('ellipse',{cx:85,cy:38,rx:56,ry:27,fill:'#16344e',stroke:'#2c5a7a'},mapSvg);
+  elNS('ellipse',{cx:318,cy:190,rx:96,ry:128,fill:'#16344e',stroke:'#2c5a7a'},mapSvg);
+  elNS('ellipse',{cx:52,cy:245,rx:46,ry:62,fill:'#16344e',stroke:'#2c5a7a'},mapSvg);
+  elNS('text',{x:85,y:16,'font-size':10,fill:'#9fb3c8','text-anchor':'middle'},mapSvg).textContent='Europe';
+  elNS('text',{x:255,y:88,'font-size':10,fill:'#9fb3c8','text-anchor':'middle'},mapSvg).textContent='West Africa';
+  elNS('text',{x:340,y:162,'font-size':10,fill:'#9fb3c8'},mapSvg).textContent='Congo coast';
+  elNS('text',{x:345,y:295,'font-size':10,fill:'#9fb3c8'},mapSvg).textContent='Southern Africa';
+  elNS('text',{x:52,y:315,'font-size':10,fill:'#9fb3c8','text-anchor':'middle'},mapSvg).textContent='South America';
+  const ds=[['e0','M85,55 C190,85 255,135 315,162','Cable A',240,118],['e1','M255,95 C270,160 300,225 330,285','Cable B',305,215],['e2','M315,162 C240,180 150,215 62,240','Cable C',180,200],['e3','M255,95 C290,110 312,135 315,162','Regional D',293,124]];
+  const bs=[['bE','M85,55 C220,15 350,80 330,285','Backup EAST',292,40],['bE2','M330,285 C300,235 308,195 315,162','',322,232],['bW','M85,55 C55,120 52,185 62,240','Backup WEST',34,150],['bW2','M62,240 C160,252 258,218 315,162','',190,258]];
+  ds.forEach(d=>{const p=elNS('path',{d:d[1],fill:'none','stroke-width':3,stroke:'#22d3ee'},mapSvg);mapEdges.push({p,name:d[2]});
+    const t=elNS('text',{x:d[3],y:d[4],'font-size':9,fill:'#9fb3c8'},mapSvg);t.textContent=d[2];
+    for(let k=0;k<3;k++)mapPkts.push({e:mapEdges.length-1,off:k/3,m:elNS('circle',{r:2.6,fill:'#eafcff',opacity:0},mapSvg)});});
+  bs.forEach(d=>{const p=elNS('path',{d:d[1],fill:'none','stroke-width':2,'stroke-dasharray':'3 5',stroke:'#a78bfa',opacity:0.22},mapSvg);mapEdges.push({p,backup:true,name:d[2]});
+    if(d[2]){const t=elNS('text',{x:d[3],y:d[4],'font-size':9,fill:'#8b7bd8'},mapSvg);t.textContent=d[2];}
+    for(let k=0;k<3;k++)mapPkts.push({e:mapEdges.length-1,off:k/3,m:elNS('circle',{r:2.4,fill:'#ddd6fe',opacity:0},mapSvg)});});
+  const hz=elNS('ellipse',{cx:272,cy:196,rx:44,ry:29,fill:'rgba(239,68,68,.08)',stroke:'#ef4444','stroke-dasharray':'6 5'},mapSvg);hz.id='hz';
+  const ht=elNS('text',{x:272,y:238,'font-size':9,fill:'#f87171','text-anchor':'middle'},mapSvg);ht.textContent='hazard zone (canyon crossings)';ht.id='hzT';
+  [[85,55],[255,95],[315,162],[330,285],[62,240]].forEach(n=>elNS('circle',{cx:n[0],cy:n[1],r:4.5,fill:'#93c5fd',stroke:'#0c4a6e'},mapSvg));
+}
+buildMap();
+const hazEl=document.getElementById('hz'),hazT=document.getElementById('hzT');
+function updateMap(t){
+  const st=[];
+  const broken=i=>(t>breakTimes[i][0]&&t<100)||(t>breakTimes[i][1]);
+  const threat=i=>t>=160&&t<breakTimes[i][1]&&i<2;
+  const cong=t>63&&t<100;
+  mapEdges.forEach((e,i)=>{
+    let s='ok';
+    if(e.backup){s=t>=234?'backup':'inact';}
+    else{const bi=i;if(broken(bi))s='broken';else if(threat(bi))s='threat';else if(cong&&bi>=2)s='cong';else s='ok';}
+    e.s=s;const p=e.p;
+    if(s==='ok'){p.setAttribute('stroke','#22d3ee');p.setAttribute('stroke-width',3);p.setAttribute('stroke-dasharray','none');p.setAttribute('opacity',1);}
+    if(s==='threat'){p.setAttribute('stroke','#f59e0b');p.setAttribute('stroke-width',3.5);p.setAttribute('stroke-dasharray','none');p.setAttribute('opacity',0.6+0.4*Math.sin(t*6));}
+    if(s==='broken'){p.setAttribute('stroke','#475569');p.setAttribute('stroke-width',2);p.setAttribute('stroke-dasharray','6 4');p.setAttribute('opacity',1);}
+    if(s==='cong'){p.setAttribute('stroke','#fb923c');p.setAttribute('stroke-width',4.5);p.setAttribute('stroke-dasharray','none');p.setAttribute('opacity',1);}
+    if(s==='backup'){p.setAttribute('stroke','#a78bfa');p.setAttribute('stroke-width',3);p.setAttribute('stroke-dasharray','none');p.setAttribute('opacity',1);}
+    if(s==='inact'){p.setAttribute('stroke','#a78bfa');p.setAttribute('stroke-width',1.5);p.setAttribute('stroke-dasharray','3 5');p.setAttribute('opacity',0.22);}
+  });
+  mapPkts.forEach(pk=>{const e=mapEdges[pk.e];let op=0;
+    if(e.s==='ok'||e.s==='threat'){op=1;}else if(e.s==='cong'){op=1;}else if(e.s==='backup'){op=1;}
+    pk.m.setAttribute('opacity',op);if(!op)return;
+    const L=e.p.getTotalLength();const u=(t*0.045*(e.s==='cong'?1.6:1)+pk.off)%1;
+    const pt=e.p.getPointAtLength(u*L);pk.m.setAttribute('cx',pt.x);pk.m.setAttribute('cy',pt.y);
+    pk.m.setAttribute('fill',e.s==='backup'?'#ddd6fe':e.s==='cong'?'#fdba74':'#eafcff');});
+  hazEl.setAttribute('opacity',t>=150?1:0);hazT.setAttribute('opacity',t>=150?1:0);
+  const ms=$('mapStatus');
+  ms.textContent = t<44?'All routes normal' : t<100?'CABLE FAULTS — outage → reactive rerouting → congestion' :
+    t<212?'(system concept being introduced)' : t<222?'⚠ EARLY WARNING received — cables still intact' :
+    t<234?'Selecting geographically separate backup routes — checking spare capacity' :
+    t<249?'Transferring traffic to backups (before impact)' :
+    t<267.5?'✔ Transfer confirmed — traffic on backups, awaiting arrival' :
+    t<288?'Cable A physically broken — service maintained (already rerouted)' :
+    'Cable B broken too — service maintained (reduced capacity)';
+  const showCap=t>=222;$('capE').style.display=$('capW').style.display=showCap?'flex':'none';
+  if(showCap){$('capEf').style.width=t>=230?'72%':'12%';$('capWf').style.width=t>=230?'38%':'8%';
+    $('capEt').textContent=t>=230?'sufficient ✔':'';$('capWt').textContent=t>=230?'insufficient ✖':'';}
+  $('prio').style.display=(t>=248&&t<266)?'block':'none';
+  $('capNote').style.display=t>=267.5?'block':'none';
+}
+
+/* ============================ DAS panel canvases ============================ */
+const trCv=$('traceCv'),trX=trCv.getContext('2d');
+const TR=[0,1,2,3].map(()=>[]);
+function pushTraces(t,headZ,run2on,demo){
+  for(let r=0;r<4;r++){
+    let v=0.06+0.03*Math.sin(t*7+r*2)+0.02*Math.sin(t*13+r);
+    if(demo&&r===2)v+=Math.pow(0.5+0.5*Math.sin(t*9),2)*0.55;
+    if(run2on&&headZ!==null)v+=Math.exp(-Math.pow((headZ-zoneZ[r])/13,2))*0.9*(0.85+0.15*Math.sin(t*30+r));
+    TR[r].push(Math.min(1,v));if(TR[r].length>170)TR[r].shift();
+  }
+}
+function drawTraces(triggered){
+  trX.fillStyle='#04101c';trX.fillRect(0,0,384,186);
+  trX.fillStyle='#8fb0c7';trX.font='10px sans-serif';
+  for(let r=0;r<4;r++){const y0=10+r*45;trX.fillStyle='#67e8f9';trX.fillText('section '+(r+1),6,y0+12);
+    trX.strokeStyle='#12344a';trX.beginPath();trX.moveTo(58,y0+16);trX.lineTo(376,y0+16);trX.stroke();
+    trX.strokeStyle='#4ade80';trX.beginPath();
+    TR[r].forEach((v,i)=>{const x=58+i*2,y=y0+16-v*13;i?trX.lineTo(x,y):trX.moveTo(x,y);});trX.stroke();
+    const last=TR[r][TR[r].length-1]||0;
+    if(last>0.42||triggered[r]){trX.fillStyle='#fbbf24';trX.beginPath();trX.arc(370,y0+16-last*13,3.4,0,7);trX.fill();}
+    trX.fillStyle='#475569';trX.fillText('vibration along fibre →',250,y0+30);}
+  trX.fillStyle='#8fb0c7';trX.fillText('compare with reference signatures: boat · seismic · biology → turbidity current',12,182);
+}
+const stCv=$('stripCv'),stX=stCv.getContext('2d');
+let stripBs=[];for(let i=0;i<40;i++)stripBs.push({u:Math.random(),life:Math.random()*2});
+function drawStrip(t,dt,run2on,headZ,demo){
+  stX.fillStyle='#04101c';stX.fillRect(0,0,384,72);
+  stX.strokeStyle='#1c4a66';stX.beginPath();stX.moveTo(20,46);stX.lineTo(364,46);stX.stroke();
+  stX.strokeStyle='#166534';for(let k=0;k<=4;k++){stX.beginPath();stX.moveTo(20+k*86,42);stX.lineTo(20+k*86,50);stX.stroke();}
+  stX.fillStyle='#8fb0c7';stX.font='9px sans-serif';stX.fillText('← backscatter',24,14);stX.fillText('laser pulses →',290,14);stX.fillText('distance along fibre →',270,66);
+  const zoneUs=zones.map(z=>{let best=0,bd=1e9;const n=fiberPts.length;for(let i=0;i<n;i++){const d=fiberPts[i].distanceTo(z.pos);if(d<bd){bd=d;best=i;}}return best/(n-1);});
+  let hotU=-1;
+  if(demo)hotU=zoneUs[2];
+  else if(run2on&&headZ!==null){let bi=0,bd=1e9;zoneUs.forEach((u,i)=>{const d=Math.abs(zoneZ[i]-headZ);if(d<bd){bd=d;bi=i;}});if(bd<26)hotU=zoneUs[bi];}
+  if(hotU>=0){stX.strokeStyle='#f59e0b';stX.lineWidth=2;stX.beginPath();stX.arc(20+hotU*344,46,6+3*Math.sin(t*10),0,7);stX.stroke();stX.lineWidth=1;}
+  for(let i=0;i<9;i++){const u=(t*0.05+i/9)%1;stX.fillStyle='#bbf7d0';stX.beginPath();stX.arc(20+u*344,46,3,0,7);stX.fill();}
+  for(const b of stripBs){if(dt>0){b.u-=dt*0.12;b.life-=dt;if(b.u<0||b.life<0){b.u=0.15+Math.random()*0.8;b.life=1.2+Math.random();if(hotU>=0&&Math.random()<0.3)b.u=hotU+0.01;}}
+    const a=clamp(b.life/2,0,1)*0.8;stX.fillStyle='rgba(74,222,128,'+a+')';stX.beginPath();stX.arc(20+clamp(b.u,0,1)*344,46,2,0,7);stX.fill();}
+}
+
+/* ============================ toasts ============================ */
+const TOASTS=[
+ [200,'⚠ Verified threat — early warning sent to network operators','amber'],
+ [212,'Network operations centre receives the warning — cables still intact','amber'],
+ [224,'Selecting backup routes geographically separate from the hazard zone',''],
+ [234,'Transferring traffic to backup routes… (cables not yet damaged)','purple'],
+ [248,'Spare capacity limited on one route → essential services prioritised','amber'],
+ [249.5,'✔ Traffic transfer confirmed — before the current arrives','purple'],
+ [267.5,'Cable A physically broken by the current — service unaffected (already rerouted)','red'],
+ [288,'Cable B broken — traffic continues on backup routes','red']];
+let toastsShown=TOASTS.map(()=>false),lastT=0;
+function updateToasts(t){
+  if(t<lastT)toastsShown=TOASTS.map(()=>false);
+  lastT=t;
+  TOASTS.forEach((T,i)=>{if(!toastsShown[i]&&t>=T[0]&&t<T[0]+6){toastsShown[i]=true;
+    const d=document.createElement('div');d.className='toast '+T[2];d.textContent=T[1];$('toasts').appendChild(d);
+    setTimeout(()=>{d.style.opacity='0';d.style.transition='opacity .5s';setTimeout(()=>d.remove(),520);},5300);}});
+}
+
+/* ============================ scene / phase engine ============================ */
+const SCENES=[
+ {title:'Scene 1 · Normal conditions',phases:[
+  {d:12,h2:'One of Earth’s largest submarine canyons',t:'The Congo Canyon begins at the mouth of the Congo River — one of the only large canyons directly connected to a major river — and continues into a deep-sea channel stretching roughly 1,100 km across the Atlantic fan. (Vertical scale exaggerated.)',cam:[-1.15,0.62,340,0,-70,10],labels:['geo','cables'],drift:1},
+  {d:12,h2:'The internet’s seafloor backbone',t:'Submarine fibre-optic cables cross the canyon and channel at many points, carrying intercontinental internet traffic as pulses of light. Cable layout here is schematic.',cam:[-0.95,0.55,255,10,-100,-20],labels:['geo','cables'],map:'small',drift:1},
+  {d:10,h2:'A restless seabed',t:'The canyon is an active pathway for turbidity currents — dense, sediment-laden avalanches of water that rage downslope and can snap cables. Documented events here have broken multiple telecom cables.',cam:[-1.32,0.8,170,-20,-100,-165],labels:['geo'],drift:1}]},
+ {title:'Scene 2 · The problem today',phases:[
+  {d:10,h2:'Loading the gun',t:'Sediment builds up in the canyon, delivered by the Congo River. In 2019–2020, record river flooding — plus a small earthquake — is documented to have set powerful currents in motion.',cam:[-1.32,0.8,170,-20,-100,-165],labels:['geo'],drift:1},
+  {d:18,h2:'An underwater avalanche',t:'The turbidity current accelerates down the canyon under gravity, moving several metres per second — with no conventional way to see it coming.',cam:[-1.1,0.82,180,-30,-120,-140],labels:['geo','current']},
+  {d:14,h2:'First impact',t:'It slams into Cable A. The fibres snap and transmission stops. Operators notice the outage only now — conventional rerouting starts AFTER the cable has already failed.',cam:[-2.05,0.88,125,CABLES[0].cross.x,CABLES[0].cross.y,-60],labels:['cables','current'],map:'small'},
+  {d:24,h2:'Cascading failures',t:'The current keeps going, breaking Cable B and C. Traffic squeezes onto surviving routes, causing congestion — disruption lasts until reactive rerouting completes.',cam:[-0.9,0.6,330,0,-80,20],labels:['cables','current'],map:'large',mini:'Today: cable fails ▸ outage & congestion ▸ reactive reroute ▸ restore'}]},
+ {title:'Scene 3 · How DAS would listen',phases:[
+  {d:12,h2:'The proposed idea: listen with light',t:'A DAS interrogator at an onshore cable landing station would use a spare optical fibre inside an existing submarine cable as a sensor. The other fibres keep carrying internet traffic, unchanged.',cam:[0.9,0.72,95,58,-8,-196],labels:['station','fiber'],das:{xsec:1}},
+  {d:13,h2:'Pulses and echoes',t:'Short laser pulses travel down the sensing fibre. Tiny impurities in the glass scatter a faint fraction of the light back toward the device — the “backscatter” (schematic; pulse timing exaggerated).',cam:[0.9,0.68,72,52,-6,-188],labels:['station','fiber'],das:{xsec:1,strip:1}},
+  {d:13,h2:'Every metre a microphone',t:'Vibrations around the fibre strain it microscopically, shifting the phase of the returning light. Echo timing reveals each signal’s distance — so the fibre becomes thousands of virtual sensors with no underwater power or electronics.',cam:[-1.2,0.75,85,fiberZMap[-140].x,fiberZMap[-140].y,-140],labels:['fiber','zones'],das:{trace:1,strip:1},demo:1},
+  {d:12,h2:'One fibre, many sensors — with caveats',t:'One interrogator can watch a long fibre continuously. But not every cable is DAS-compatible: it needs a suitable spare fibre and supporting equipment, assessed cable by cable.',cam:[-1.15,0.62,270,10,-80,-30],labels:['fiber','zones','station'],das:{strip:1}}]},
+ {title:'Scene 4 · Detection & early warning',phases:[
+  {d:10,h2:'Watching upstream',t:'Sensing sections would be positioned upstream of the vulnerable crossings, between the canyon head and the cables at risk. Farther upstream = more warning time.',cam:[-1.05,0.7,230,-20,-110,-120],labels:['zones','cables']},
+  {d:26,h2:'A signature in the noise',t:'The approaching current rumbles past the fibre: vibrations appear at sensing sections one after another, upstream → downstream. Comparing with reference signatures (boats, earthquakes, biology) helps verify: this is a turbidity current.',cam:[-1.05,0.8,175,-40,-130,-150],labels:['zones','current'],das:{trace:1}},
+  {d:14,h2:'Tracking the threat',t:'Successive detections give the current’s position, direction and speed — enough to estimate its arrival time at each threatened cable (countdown ring, illustrative).',cam:[-1.6,0.82,140,-30,-140,-105],labels:['zones','current','threat'],das:{trace:1,strip:1}},
+  {d:12,h2:'The early warning',t:'Once verified, an automatic warning is sent to network operators: WHERE the current is, WHERE it is heading, ESTIMATED ARRIVAL TIME, and WHICH cables are at risk.',cam:[-2.0,0.85,125,CABLES[0].cross.x,CABLES[0].cross.y,-60],labels:['zones','threat','current'],das:{trace:1},warn:1}]},
+ {title:'Scene 5 · Proactive data rerouting',phases:[
+  {d:10,h2:'Time to act',t:'Operators receive the warning while the current is still upstream. Nothing can stop the water — but the traffic doesn’t have to be there when it arrives.',cam:[-0.95,0.6,300,0,-80,0],labels:['threat','current'],map:'large',warn:1},
+  {d:12,h2:'Choosing escape routes',t:'Threatened cables are flagged, and alternative routes are selected that are geographically separated from the hazard zone. Spare capacity on each route is then checked.',cam:[-0.9,0.6,300,0,-80,0],labels:['threat'],map:'large'},
+  {d:14,h2:'Moving before impact',t:'Traffic is transferred onto prepared backup routes while the threatened cables are still intact — before the current arrives.',cam:[-0.9,0.6,300,0,-80,0],labels:['threat'],map:'large'},
+  {d:12,h2:'When capacity is short',t:'If spare capacity is insufficient, essential services (emergency, health, government) are prioritised; best-effort traffic may slow or queue. Transfer is confirmed before impact.',cam:[-0.9,0.6,300,0,-80,0],labels:['threat'],map:'large'}]},
+ {title:'Scene 6 · After the current arrives',phases:[
+  {d:16,h2:'Physics, unchanged',t:'DAS does not stop or steer the current. It reaches Cable A and snaps it — exactly as predicted. (Time compressed for the animation.)',cam:[-2.1,0.88,120,CABLES[0].cross.x,CABLES[0].cross.y,-60],labels:['cables','current'],map:'large'},
+  {d:13,h2:'Damage without disruption',t:'Cable B fails too. Internet traffic keeps flowing on the backups; a repair ship is dispatched — such repairs typically take a long time (months in the documented 2020 event).',cam:[-2.0,0.75,110,CABLES[0].cross.x+8,CABLES[0].cross.y+6,-60],labels:['cables','ship'],map:'large'},
+  {d:10,h2:'The honest scorecard',t:'Cables are still broken and total capacity is reduced — but communication disruption is far smaller than a sudden, unannounced failure.',cam:[-0.95,0.6,330,0,-80,20],labels:['cables'],map:'large',drift:1}]},
+ {title:'Scene 7 · Before vs after',phases:[
+  {d:46,h2:'Same current — different outcome',t:'Left: no warning → outage → reactive rerouting. Right: detect → verify → warn → proactive rerouting → the cable still breaks, but traffic is already elsewhere. (Illustrative; timings not to scale.)',cam:[-1.15,0.62,340,0,-70,10],labels:[],big:'cmp'}]},
+ {title:'Scene 8 · Feasibility & limitations',phases:[
+  {d:Infinity,h2:'Will it fit in time?',t:'The whole chain — detect → verify → warn → decide → reroute — must fit inside the warning time (the current’s travel time from monitor to cable). Try the scenarios: farther-upstream monitoring buys time; pre-booked backup capacity shortens rerouting; insufficient time or capacity means disruption happens anyway.',cam:[-1.15,0.62,340,0,-70,10],labels:[],big:'feas'}]}
+];
+/* flat phase list */
+const FLAT=[];{let acc=0;SCENES.forEach((s,si)=>{s.start=acc;s.phases.forEach((p,pi)=>{FLAT.push({...p,si,pi,start:acc,scene:s});acc+=p.d;});});}
+const sceneStarts=SCENES.map(s=>s.start);
+
+let simT=0,phaseI=0,phaseT=0,playing=true,curScene=0;
+const fader=$('fader');
+function setPhase(k){phaseI=k;phaseT=0;const p=FLAT[k];curScene=p.si;
+  $('capScene').textContent=p.scene.title+' — step '+(p.pi+1)+'/'+p.scene.phases.length;
+  $('capH2').textContent=p.h2;$('capTxt').textContent=p.t;
+  $('capMini').textContent=p.mini||'';
+  if(p.cam)setCam(...p.cam);
+  labelGroups=p.labels||[];
+  const map=$('map');map.className='panel'+(p.map?' '+p.map:'');
+  const dp=$('dasPanel');dp.style.display=p.das?'block':'none';
+  $('xsecWrap').style.display=p.das&&p.das.xsec?'block':'none';
+  $('traceWrap').style.display=p.das&&p.das.trace?'block':'none';
+  $('stripWrap').style.display=p.das&&p.das.strip?'block':'none';
+  $('warnCard').style.display=p.warn?'block':'none';
+  $('cmpPanel').style.display=p.big==='cmp'?'block':'none';
+  $('feasPanel').style.display=p.big==='feas'?'block':'none';
+  renderDots();renderSceneBtns();
+  if(p.pi===0&&p.si===7)cmpT=0;
+}
+function gotoScene(i){fader.style.opacity=1;setTimeout(()=>{simT=sceneStarts[i];
+  let k=0;for(let j=0;j<FLAT.length;j++){if(FLAT[j].si===i){k=j;break;}}
+  setPhase(k);fader.style.opacity=0;},300);}
+function next(){if(phaseI<FLAT.length-1)setPhase(phaseI+1);else gotoScene(0);}
+function prev(){let k=FLAT[phaseI].si,kk=FLAT[phaseI].pi;
+  if(phaseT>2.5){setPhase(phaseI);simT=FLAT[phaseI].start;return;}
+  if(kk>0){setPhase(phaseI-1);simT=FLAT[phaseI-1].start;}
+  else if(k>0)gotoScene(k-1);}
+function renderDots(){const p=FLAT[phaseI],d=$('dots');d.innerHTML='';
+  p.scene.phases.forEach((_,i)=>{const dot=document.createElement('i');if(i===p.pi)dot.className='on';
+    dot.onclick=()=>{const idx=FLAT.findIndex(f=>f.si===p.si&&f.pi===i);setPhase(idx);simT=FLAT[idx].start;};d.appendChild(dot);});}
+function renderSceneBtns(){const sb=$('sceneBtns');sb.innerHTML='';
+  SCENES.forEach((s,i)=>{const b=document.createElement('button');b.textContent=i+1;if(i===curScene)b.className='on';
+    b.title=s.title;b.onclick=()=>gotoScene(i);sb.appendChild(b);});}
+ $('bNext').onclick=next;$('bPrev').onclick=prev;
+ $('bPlay').onclick=()=>{playing=!playing;$('bPlay').textContent=playing?'⏸':'▶';};
+ $('bReplay').onclick=()=>gotoScene(curScene);
+ $('aboutBtn').onclick=()=>{const a=$('about');a.style.display=a.style.display==='block'?'none':'block';};
+
+/* ============================ compare panel ============================ */
+let cmpT=0;
+function buildMini(svg,withDAS){
+  elNS('rect',{x:0,y:0,width:380,height:212,fill:'#06283f'},svg);
+  elNS('path',{d:'M0,190 C90,200 200,205 380,196 L380,212 L0,212 Z',fill:'#0b1e30'},svg);
+  const chan=elNS('path',{id:'ch'+(withDAS?'G':'W'),d:'M30,185 C120,170 200,120 250,80 C290,50 330,42 355,36',fill:'none',stroke:'#123a2f','stroke-width':16,'stroke-linecap':'round'},svg);
+  const prim=elNS('path',{d:'M40,70 C120,95 220,120 345,168',fill:'none',stroke:'#22d3ee','stroke-width':3},svg);prim.classList.add('prim');
+  const bk=elNS('path',{d:'M40,70 C180,18 320,60 345,168',fill:'none',stroke:'#a78bfa','stroke-width':2.5,'stroke-dasharray':'5 4',opacity:0.25},svg);bk.classList.add('bk');
+  const chL=chan.getTotalLength(),cp=chan.getPointAtLength(chL*0.62);
+  const tan=chan.getPointAtLength(chL*0.64);const ang=Math.atan2(tan.y-cp.y,tan.x-cp.x);
+  const cg=elNS('g',{class:'cable'},svg);
+  elNS('line',{x1:cp.x+Math.sin(ang)*30,y1:cp.y-Math.cos(ang)*30,x2:cp.x-Math.sin(ang)*30,y2:cp.y+Math.cos(ang)*30,stroke:'#22d3ee','stroke-width':3.5},cg);
+  elNS('circle',{cx:cp.x,cy:cp.y,r:5,fill:'#0c4a6e',stroke:'#22d3ee','stroke-width':2},cg);
+  const bx=elNS('text',{x:cp.x+8,y:cp.y+30,'font-size':9,fill:'#9fb3c8'},svg);bx.textContent='cable crossing';
+  const blob=elNS('circle',{r:11,fill:'#b45309',opacity:0.95},svg);blob.classList.add('blob');
+  elNS('circle',{r:11,fill:'none',stroke:'#f59e0b','stroke-width':1.5,opacity:0.6},blob);
+  let das=null;if(withDAS){const dp=chan.getPointAtLength(chL*0.38);
+    das=elNS('g',{class:'das'},svg);
+    elNS('rect',{x:dp.x-9,y:dp.y-24,width:18,height:14,rx:2,fill:'#14532d',stroke:'#4ade80','stroke-width':1.5},das);
+    elNS('text',{x:dp.x,y:dp.y+8,'font-size':9,fill:'#86efac','text-anchor':'middle'},das).textContent='DAS';
+    for(let i=0;i<3;i++)elNS('path',{d:`M${dp.x-14+i*0},${dp.y-28} q5,-6 10,0`,fill:'none',stroke:'#4ade80','stroke-width':1.5,class:'wav'},das);
+    const env=elNS('g',{class:'env',opacity:0},svg);
+    elNS('rect',{x:300,y:26,width:34,height:20,rx:3,fill:'#78350f',stroke:'#f59e0b'},env);
+    elNS('path',{d:'M300,26 L317,38 L334,26',fill:'none',stroke:'#fbbf24'},env);
+    const et=elNS('text',{x:317,y:58,'font-size':8,fill:'#fbbf24','text-anchor':'middle'},env);et.textContent='location · direction · ETA · cables';
+  }
+  const pill=elNS('text',{x:14,y:20,'font-size':12,'font-weight':'bold',fill:'#4ade80'},svg);pill.classList.add('pill');
+  elNS('rect',{x:70,y:70,width:10,height:10,fill:'#93c5fd'},svg);elNS('text',{x:70,y:64,'font-size':9,fill:'#9fb3c8','text-anchor':'middle'},svg).textContent='Region A';
+  elNS('rect',{x:340,y:163,width:10,height:10,fill:'#93c5fd'},svg);elNS('text',{x:345,y:186,'font-size':9,fill:'#9fb3c8','text-anchor':'middle'},svg).textContent='Region B';
+  return {chan,chL,prim,bk,blob,cg,das,pill};
+}
+const mW=buildMini($('svgW'),false),mG=buildMini($('svgG'),true);
+const stepsW=[[0,'1 · Current approaches — undetected'],[8.4,'2 · Cable breaks with NO warning — traffic drops'],[12,'3 · Outage noticed → reactive rerouting begins'],[20,'4 · Reroute in progress — disrupted, congested'],[28,'5 · Restored on other routes — after disruption']];
+const stepsG=[[0,'1 · Current approaches — DAS listening upstream'],[5,'2 · Detection at successive sensing sections'],[9,'3 · Verified vs reference signatures → early warning'],[13,'4 · Proactive reroute BEFORE impact (backups prepared)'],[19,'5 · Current breaks cables — traffic already elsewhere'],[26,'6 · Service maintained — reduced disruption; repairs still needed']];
+function buildSteps(ol,steps){steps.forEach(s=>{const li=document.createElement('li');li.textContent=s[1];ol.appendChild(li);});}
+buildSteps($('olW'),stepsW);buildSteps($('olG'),stepsG);
+function buildTL(id,segs){const tl=$(id);segs.forEach(s=>{const i=document.createElement('i');i.style.background=s[3];i.title=s[2];tl.appendChild(i);const sp=document.createElement('span');sp.textContent=s[2];sp.style.left=(s[0]/36*100)+'%';tl.appendChild(sp);});}
+const segsW=[[8.4,12,'outage','#ef4444'],[12,20,'reactive reroute','#f59e0b'],[20,36,'restored','#22c55e']];
+const segsG=[[5,9,'detect','#22c55e'],[9,13,'verify','#10b981'],[13,19,'proactive reroute','#a78bfa'],[19,20,'cable fails','#ef4444'],[19,36,'traffic on backups','#7c3aed']];
+buildTL('tlW',segsW);buildTL('tlG',segsG);
+function setPill(m,txt,col){m.pill.textContent=txt;m.pill.setAttribute('fill',col);}
+function applyMini(m,das,ct){
+  const u=clamp(ct/14,0,1);const p=m.chan.getPointAtLength(u*m.chL);
+  m.blob.setAttribute('cx',p.x);m.blob.setAttribute('cy',p.y);
+  const brk=ct>=8.4,rer=ct>=12,done=ct>=20;
+  if(das){const b2=ct>=19;
+    if(ct<19)m.cg.firstChild.setAttribute('stroke','#22d3ee');else{m.cg.firstChild.setAttribute('stroke','#64748b');m.cg.firstChild.setAttribute('stroke-dasharray','4 3');}
+    m.bk.setAttribute('opacity',ct>=13?1:0.25);
+    if(ct>=5&&ct<13){m.das.querySelectorAll('.wav').forEach((w,i)=>w.setAttribute('opacity',0.4+0.6*Math.abs(Math.sin(ct*7+i))));}else m.das.querySelectorAll('.wav').forEach(w=>w.setAttribute('opacity',0.15));
+    m.das.querySelector('.env').setAttribute('opacity',ct>=11?1:0);
+    setPill(m,ct<5?'Traffic: OK':ct<9?'Listening…':ct<13?'⚠ Threat verified':ct<19?'Rerouting (before impact)':'✔ Maintained on backups',ct<5?'#4ade80':ct<9?'#4ade80':ct<13?'#fbbf24':ct<19?'#c4b5fd':'#4ade80');
+  }else{
+    m.cg.firstChild.setAttribute('stroke',brk?'#64748b':'#22d3ee');
+    m.cg.firstChild.setAttribute('stroke-dasharray',brk?'4 3':'none');
+    m.bk.setAttribute('opacity',rer?1:0.25);
+    setPill(m,brk?(done?'Restored (late)':'BROKEN — disrupted'):'Traffic: OK',brk?(done?'#4ade80':'#f87171'):'#4ade80');
+  }
+  m.prim.setAttribute('opacity',(das?ct>=19:brk)?0.35:1);
+}
+function tickCompare(dt){cmpT+=dt;const ct=cmpT%36;
+  applyMini(mW,false,ct);applyMini(mG,true,ct);
+  document.querySelectorAll('#olW li').forEach((li,i)=>{li.className=ct>=stepsW[i][0]?'on'+(i>0&&i<4?' bad':i===4?' good':''):'';});
+  document.querySelectorAll('#olG li').forEach((li,i)=>{li.className=ct>=stepsG[i][0]?'on good':'';});
+  [[ $('tlW'),segsW],[$('tlG'),segsG]].forEach(([tl,segs])=>{const is=tl.querySelectorAll('i');
+    is.forEach((el,i)=>{const s=segs[i];const w=Math.max(0,Math.min(ct,s[1])-s[0]);el.style.left=(s[0]/36*100)+'%';el.style.width=(w/36*100)+'%';});});
+}
+ $('cmpReplay').onclick=()=>cmpT=0;
+
+/* ============================ feasibility panel ============================ */
+const F={mode:'typ',pre:false,cap:false};
+const fs=$('svgFeas');
+function buildFeas(){
+  elNS('text',{x:20,y:24,'font-size':12,fill:'#86efac'},fs).textContent='WARNING TIME AVAILABLE — current travel time from monitor to threatened cable';
+  elNS('rect',{x:20,y:32,width:620,height:26,fill:'#0d2438',rx:5},fs);
+  elNS('rect',{x:20,y:32,id:'fAvail',width:235,height:26,fill:'#22c55e',rx:5,opacity:0.85},fs);
+  elNS('line',{x1:255,y1:20,x2:255,y2:200,id:'fArr',stroke:'#f59e0b','stroke-dasharray':'5 4','stroke-width':2},fs);
+  elNS('text',{x:255,y:14,'font-size':10,fill:'#fbbf24',id:'fArrT','text-anchor':'middle'},fs).textContent='current arrives';
+  elNS('text',{x:20,y:86,'font-size':12,fill:'#7dd3fc'},fs).textContent='PROCESS — must finish before arrival';
+  elNS('rect',{x:20,y:94,width:620,height:26,fill:'#0d2438',rx:5},fs);
+  const defs=[['detect',48,'#0ea5e9'],['verify',42,'#8b5cf6'],['warn',34,'#f59e0b'],['decide',40,'#a78bfa']];
+  let x=20;defs.forEach(d=>{elNS('rect',{x:x,y:94,width:d[1],height:26,fill:d[2],opacity:0.9,rx:4},fs);
+    elNS('text',{x:x+d[1]/2,y:111,'font-size':10,fill:'#04101c','text-anchor':'middle','font-weight':'bold'},fs).textContent=d[0];x+=d[1];});
+  elNS('rect',{x:x,y:94,id:'fRer',width:62,height:26,fill:'#38bdf8',opacity:0.9,rx:4},fs);
+  elNS('text',{x:x+31,y:111,'font-size':10,fill:'#04101c','text-anchor':'middle','font-weight':'bold',id:'fRerT'},fs).textContent='reroute';
+  elNS('rect',{x:20,y:94,id:'fOver',width:0,height:26,fill:'rgba(239,68,68,.55)',rx:4},fs);
+  elNS('text',{x:20,y:150,'font-size':10.5,fill:'#8fb0c7'},fs).textContent='◀ farther-upstream monitoring lengthens the green bar · pre-booked backup capacity shortens the reroute step ▶';
+  elNS('text',{x:20,y:170,'font-size':10.5,fill:'#8fb0c7'},fs).textContent='If the process bar crosses the amber “current arrives” line, rerouting is incomplete → disruption occurs anyway.';
+}
+buildFeas();
+function updFeas(){
+  const avail={typ:235,up:400,fast:145}[F.mode];
+  const rer=F.pre?24:62;
+  $('fAvail').setAttribute('width',avail);
+  $('fArr').setAttribute('x1',20+avail);$('fArr').setAttribute('x2',20+avail);
+  $('fArrT').setAttribute('x',20+avail);
+  $('fRer').setAttribute('width',rer);
+  $('fRer').setAttribute('fill',F.pre?'#34d399':'#38bdf8');
+  $('fRerT').textContent=F.pre?'reroute (pre-booked)':'reroute';
+  const total=48+42+34+40+rer;
+  const over=Math.max(0,total-avail);
+  $('fOver').setAttribute('width',Math.min(over,620));
+  const st=$('feasStatus');
+  if(over>0){st.className='bad';st.innerHTML='❌ FAILURE MODE: the process needs more time than available — rerouting is incomplete when the current arrives, and disruption occurs despite the system. (Mitigations: monitor farther upstream; verify faster; pre-agree reroute plans.)';}
+  else{st.className='ok';const margin=avail-total;
+    st.innerHTML='✅ Process fits inside the warning time'+(margin<25?' — but the margin is <b>TIGHT</b>: little room for surprise.':' — rerouting completes before arrival, so disruption is reduced (cables are still broken physically).');}
+  $('feasCap').style.display=F.cap?'block':'none';
+}
+document.querySelectorAll('#feasBtns button[data-m]').forEach(b=>b.onclick=()=>{F.mode=b.dataset.m;
+  document.querySelectorAll('#feasBtns button[data-m]').forEach(x=>x.classList.toggle('on',x===b));updFeas();});
+ $('chipPre').onclick=()=>{F.pre=!F.pre;$('chipPre').classList.toggle('on',F.pre);updFeas();};
+ $('chipCap').onclick=()=>{F.cap=!F.cap;$('chipCap').classList.toggle('on',F.cap);updFeas();};
+ $('feasReset').onclick=()=>{F.mode='typ';F.pre=false;F.cap=false;
+  document.querySelectorAll('#feasBtns button').forEach(x=>x.classList.remove('on'));
+  document.querySelector('#feasBtns button[data-m="typ"]').classList.add('on');updFeas();};
+updFeas();
+ $('closeBig').onclick=()=>{$('cmpPanel').style.display='none';};
+ $('closeBigF').onclick=()=>{$('feasPanel').style.display='none';};
+
+/* ============================ main loop ============================ */
+let prevHeadZ=null,zoneOn=zones.map(()=>false);
+function updateWorld(dt,t){
+  /* --- current position --- */
+  let hz=null,run=null;
+  const z1=runZ(RUN1,t);if(z1!==null){hz=z1;run=RUN1;}
+  else{const z2=runZ(RUN2,t);if(z2!==null){hz=z2;run=RUN2;}}
+  const active=hz!==null;
+  curGrp.visible=active;curPts.visible=active;
+  if(active){
+    const u=zToU(hz),pos=canyonCurve.getPointAt(u),tan=canyonCurve.getTangent(u);
+    head.position.copy(pos);headGlow.position.copy(pos);
+    head.lookAt(pos.clone().add(tan));headGlow.quaternion.copy(head.quaternion);
+    body.forEach((m,k)=>{const uu=clamp(u-(k+1)*0.012,0,1);const p2=canyonCurve.getPointAt(uu);
+      m.position.copy(p2);const r=9*(1-k/16);m.scale.set(r*1.2,r*0.5,r*1.6);m.material.opacity=0.8*(1-k/16);});
+    if(dt>0)for(let i=0;i<NP;i++){const p=pData[i];
+      if(p.life<=0||p.u>u+0.04||p.u<0)respawnP(p,u);
+      p.u+=dt*0.008;p.life-=dt;
+      const uu=clamp(p.u,0,1),pp=canyonCurve.getPointAt(uu),tn=canyonCurve.getTangent(uu);
+      const nx=-tn.z,ny=0,nz=tn.x;
+      pPos[i*3]=pp.x+p.ox*nx+p.oz*nz;pPos[i*3+1]=pp.y+p.vy*(1-p.life);pPos[i*3+2]=pp.z+p.ox*nz+p.oz*nz;}
+    pGeo.attributes.position.needsUpdate=true;pGeo.attributes.color.needsUpdate=true;
+    arrows.forEach(a=>{a.m.material.opacity=(hz>a.z-85&&hz<a.z+45)?0.85:0;});
+    /* zone triggers */
+    if(run===RUN2){zones.forEach((z,i)=>{const on=hz>=z.z&&t<299;
+      if(on&&!zoneOn[i]){zoneOn[i]=true;spawnRing(z.pos);}
+      if(!on)zoneOn[i]=false;
+      z.ring.scale.setScalar(zoneOn[i]?1+0.2*Math.sin(t*8):1);});}
+    /* demo jitter (scene 3) */
+    const demo=FLAT[phaseI].demo&&! (run===RUN2);
+    vibU=demo?uOfZone(2):(run===RUN2&&hz>-150&&hz<-100?uOfZone(2):-1);
+    vibAmp=demo?1:(vibU>=0?1:0);
+  } else {arrows.forEach(a=>a.m.material.opacity=0);vibU=-1;vibAmp=0;zones.forEach(z=>z.ring.scale.setScalar(1));}
+  /* jitter line */
+  if(vibU>=0&&vibAmp>0){jLine.visible=true;
+    for(let i=0;i<30;i++){const uu=clamp(vibU-0.02+0.04*i/29,0,1);const p=fiberCurve.getPointAt(uu);
+      const off=Math.sin(t*30+i*1.3)*0.9*vibAmp*Math.sin(i/29*Math.PI);
+      jArr[i*3]=p.x+off*0.4;jArr[i*3+1]=p.y+off;jArr[i*3+2]=p.z+off*0.4;}
+    jGeo.attributes.position.needsUpdate=true;
+    if(dt>0&&Math.random()<0.5)spawnSC(vibU,1.6);
+  } else jLine.visible=false;
+  /* --- DAS pulses & backscatter (when panel conceptually active) --- */
+  const dasOn=t>=100&&t<299;
+  pulses.forEach((m,i)=>{m.visible=dasOn;if(!dasOn)return;const u=(t*0.045+i/9)%1;m.position.copy(fiberCurve.getPointAt(u));});
+  scPts.visible=dasOn;
+  if(dasOn){for(let i=0;i<NSC;i++){const d=scData[i];
+    if(d.life>0&&dt>0){d.u-=dt*0.11;d.life-=dt;}
+    if(d.life<=0){if(Math.random()<0.25)spawnSC(Math.random()*0.9,0.9);else{scPos[i*3+1]=-9999;continue;}}
+    const uu=clamp(d.u,0,1),p=fiberCurve.getPointAt(uu);
+    scPos[i*3]=p.x;scPos[i*3+1]=p.y+0.4;scPos[i*3+2]=p.z;
+    const b=clamp(d.life/1.6,0,1)*(d.b||0.9);
+    scCol[i*3]=0.29*b;scCol[i*3+1]=0.87*b;scCol[i*3+2]=0.5*b;}
+    scGeo.attributes.position.needsUpdate=true;scGeo.attributes.color.needsUpdate=true;}
+  /* --- rings --- */
+  rings.forEach(r=>{if(r.t<1){r.t+=dt*0.9;const k=clamp(r.t,0,1);r.m.scale.setScalar(1+k*11);r.m.material.opacity=(1-k)*0.8;r.m.visible=k<1;}});
+  /* --- cable break states --- */
+  CABLES.forEach((c,i)=>{const broken=breakTimes[i].some(bt=>t>=bt);applyBreak(c,broken,t);
+    /* threat overlay */
+    const threat=t>=160&&t<breakTimes[i][1]&&i<2;
+    c.ov.visible=!broken&&threat;
+    c.ov.material.opacity=threat?0.2+0.2*Math.sin(t*6):0;
+    /* packets */
+    const rerouted=t>=234&&i<2;
+    const cong=(t>63&&t<100&&i>=2)||(t>=234&&i===3);
+    const n=cong?12:6,spd=(cong?1.5:1)*26;
+    c.packets.forEach((pk,k)=>{
+      const want=(!broken&&!rerouted&&k<n)?1:0;
+      pk.m.material.opacity+=(want-pk.m.material.opacity)*Math.min(1,dt*3);
+      if(pk.m.material.opacity>0.05&&dt>0){pk.u+=pk.dir*spd*dt/c.len;if(pk.u>1)pk.u-=1;if(pk.u<0)pk.u+=1;
+        const p=c.curve.getPointAt(pk.u);pk.m.position.set(p.x,p.y+0.6,p.z);}
+      pk.m.visible=pk.m.material.opacity>0.03;});
+  });
+  if(flashSpr.material.opacity>0)flashSpr.material.opacity=Math.max(0,flashSpr.material.opacity-dt*1.4);
+  CABLES.forEach(c=>{if(c.flash>0){flashSpr.position.copy(c.cross);flashSpr.scale.set(14,14,1);flashSpr.material.opacity=c.flash;c.flash-=dt*1.2;}});
+  /* --- ship --- */
+  const shipOn=t>=276&&t<299;ship.visible=shipOn;buoy.visible=t>=267.5&&t<299;
+  if(shipOn){ship.position.y=-0.5+Math.sin(t*1.3)*0.35;ship.rotation.z=Math.sin(t*0.9)*0.03;}
+  if(buoy)buoy.position.copy(CABLES[0].cross);
+  /* --- panels --- */
+  updateMap(t);updateToasts(t);
+  if(dt>0)pushTraces(t,hz,run===RUN2,!!FLAT[phaseI].demo&&!(run===RUN2));
+  drawTraces(zoneOn);
+  drawStrip(t,dt,run===RUN2,hz,!!FLAT[phaseI].demo&&!(run===RUN2));
+  if(FLAT[phaseI].big==='cmp')tickCompare(dt);
+  /* --- ETA ring --- */
+  const er=$('etaRing');
+  const showRing=run===RUN2&&t>=T_ring0&&t<=T_A&&!FLAT[phaseI].big;
+  er.style.display=showRing?'block':'none';
+  if(showRing){const frac=clamp((T_A-t)/(T_A-T_ring0),0,1);
+    $('etaArc').setAttribute('stroke-dashoffset',163.4*(1-frac));
+    $('etaPct').textContent=Math.round(frac*100)+'%';
+    const p=CABLES[0].cross.clone().project(camera);
+    er.style.left=((p.x*0.5+0.5)*W)+'px';er.style.top=((-p.y*0.5+0.5)*H)+'px';}
+  updateLabels();
+}
+function uOfZone(i){const z=zones[i];let best=0,bd=1e9;const n=fiberPts.length;
+  for(let k=0;k<n;k++){const d=fiberPts[k].distanceTo(z.pos);if(d<bd){bd=d;best=k;}}return best/(n-1);}
+/* flash for break events via state flip (applyBreak sets c.flash) — also copy to sprite there */
+const _applyBreak=applyBreak;
+applyBreak=function(c,broken,t){const was=c.brokenVis;_applyBreak(c,broken,t);if(broken&&!was)c.flash=1;};
+let last=performance.now();
+function loop(now){requestAnimationFrame(loop);
+  const rdt=Math.min(0.05,(now-last)/1000);last=now;
+  const dt=playing?rdt:0;
+  if(playing){simT+=dt;phaseT+=dt;
+    const p=FLAT[phaseI];if(phaseT>p.d&&p.d!==Infinity){if(phaseI<FLAT.length-1)setPhase(phaseI+1);}}
+  if(FLAT[phaseI].drift&&playing)camGoal.th+=rdt*0.02;
+  updateCam(rdt);
+  updateWorld(dt,simT);
+  renderer.render(scene,camera);
+}
+addEventListener('resize',()=>{W=innerWidth;H=innerHeight;camera.aspect=W/H;camera.updateProjectionMatrix();renderer.setSize(W,H);});
+/* init */
+setPhase(0);simT=0;loop(performance.now());
+</script>
+</body>
+</html>
